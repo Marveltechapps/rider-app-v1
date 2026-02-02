@@ -1,0 +1,1005 @@
+# Cursor Rules: Figma to Expo Conversion
+
+## Project Context
+- **Framework**: Expo (React Native)
+- **Language**: TypeScript
+- **State Management**: React Hooks (or Redux if specified)
+- **Design System**: Token-based (Colors, Typography, Spacing, Shadows)
+- **UI Library**: React Native + React Native SVG
+- **Responsive Design**: Custom responsive utilities (scale, verticalScale, wp, hp)
+
+---
+
+## 1. Design System & Tokens
+
+### 1.1 Extract Design Tokens Priority
+When converting Figma design, extract tokens in this order:
+1. **Color Palette** → `src/constants/Colors.ts`
+2. **Typography Styles** → `src/constants/Theme.ts` (fontSize, fontWeight, lineHeight, fontFamily)
+3. **Spacing System** → Use 4px base unit (xs: 4, sm: 8, md: 16, lg: 24, xl: 32)
+4. **Border Radius** → Extract all border-radius values from Figma
+5. **Shadows** → Convert Figma shadows to React Native (shadowColor, shadowOffset, shadowOpacity, shadowRadius, elevation)
+
+### 1.2 Design Token Structure
+```
+src/
+├── constants/
+│   ├── Colors.ts          # All colors from Figma
+│   ├── Theme.ts           # Typography, spacing, borderRadius, shadows
+│   └── index.ts           # Export all tokens
+```
+
+### 1.3 Naming Conventions for Tokens
+- **Colors**: Use semantic names (primary, secondary, success, error, warning, background, surface, text, textSecondary, border)
+- **Typography**: Use semantic names (display, h1, h2, h3, body, bodySm, caption)
+- **Spacing**: Use scale (xs: 4, sm: 8, md: 16, lg: 24, xl: 32, 2xl: 40)
+- **Border Radius**: Use scale (sm: 4, md: 8, lg: 12, xl: 16, round: 9999)
+
+---
+
+## 2. Component Architecture
+
+### 2.1 Component Hierarchy (Bottom-Up)
+Build components in this order:
+1. **Foundation Components** (no dependencies)
+   - Text (with variants: display, h1, h2, h3, body, bodySm, caption)
+   - Button (variants: primary, secondary, outline; sizes: small, medium, large)
+   - Input (text, email, password, search)
+   - Card (with padding variants)
+   - Icon (SVG wrapper)
+
+2. **Composite Components** (use foundation)
+   - Header
+   - Footer
+   - SearchBar
+   - ProductCard
+   - CategoryCard
+   - ListItem
+   - Modal
+   - Toast
+
+3. **Layout Components**
+   - SafeArea wrapper
+   - Container/Box
+   - Stack (Row, Column)
+   - Grid
+
+4. **Feature Components** (screen-specific)
+   - ProductList
+   - FilterBar
+   - TabBar
+   - Carousel
+
+5. **Screens**
+   - HomeScreen
+   - ProductScreen
+   - ProfileScreen
+   - CartScreen
+
+### 2.2 Component File Structure
+```
+src/components/
+├── common/
+│   ├── Text.tsx           # Foundation
+│   ├── Button.tsx         # Foundation
+│   ├── Input.tsx          # Foundation
+│   ├── Card.tsx           # Foundation
+│   └── index.ts           # Barrel export
+├── icons/
+│   ├── HomeIcon.tsx
+│   ├── SearchIcon.tsx
+│   └── index.ts
+├── layout/
+│   ├── Header.tsx
+│   ├── Footer.tsx
+│   ├── SafeAreaWrapper.tsx
+│   └── index.ts
+├── features/
+│   ├── ProductCard.tsx
+│   ├── ProductList.tsx
+│   ├── SearchBar.tsx
+│   └── index.ts
+└── index.ts
+```
+
+### 2.3 Component Template Pattern
+All components must follow this structure:
+```typescript
+// imports
+import React from 'react';
+import { ViewStyle, TextStyle } from 'react-native';
+import { Theme } from '../../constants/Theme';
+
+// types
+interface ComponentProps {
+  // required props first
+  title: string;
+  onPress?: () => void;
+  // optional props with defaults
+  variant?: 'primary' | 'secondary';
+  size?: 'small' | 'medium' | 'large';
+  disabled?: boolean;
+  style?: ViewStyle;
+}
+
+// component
+export default function Component({
+  title,
+  onPress,
+  variant = 'primary',
+  size = 'medium',
+  disabled = false,
+  style,
+}: ComponentProps) {
+  return (
+    // JSX
+  );
+}
+
+// styles (at bottom of file)
+const styles = StyleSheet.create({
+  // organized by component element
+});
+```
+
+---
+
+## 3. Styling Guidelines
+
+### 3.1 StyleSheet Usage
+- Always use `StyleSheet.create()` for performance
+- Define all styles at component level (not inline)
+- Use Design Tokens for all values
+- No magic numbers
+
+### 3.2 Responsive Design Implementation
+```typescript
+import { scale, verticalScale, moderateScale, wp, hp } from '../utils/responsive';
+
+// For width-based scaling
+width: scale(200),
+
+// For height-based scaling
+height: verticalScale(100),
+
+// For moderate scaling (both axes)
+padding: moderateScale(16),
+
+// For percentage-based
+width: wp(50),  // 50% of screen width
+height: hp(30), // 30% of screen height
+```
+
+### 3.3 Design Token Usage in Styles
+```typescript
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: Theme.colors.background,
+    padding: Theme.spacing.md,
+    borderRadius: Theme.borderRadius.md,
+  },
+  text: {
+    fontSize: Theme.typography.body.fontSize,
+    fontWeight: Theme.typography.body.fontWeight,
+    lineHeight: Theme.typography.body.lineHeight,
+    color: Theme.colors.text,
+  },
+});
+```
+
+---
+
+## 4. Typography Implementation
+
+### 4.1 Text Component with Variants
+Create a centralized Text component that abstracts all typography:
+```typescript
+interface TextProps {
+  variant?: 'display' | 'h1' | 'h2' | 'h3' | 'body' | 'bodySm' | 'caption';
+  color?: string;
+  style?: TextStyle;
+  children: React.ReactNode;
+}
+```
+
+### 4.2 Font Management
+- Store all fonts in `assets/fonts/`
+- Load fonts using Expo Font API in App.tsx or root layout
+- Use consistent font families from Figma (e.g., Inter, Roboto, Poppins)
+- Support font weights: Regular (400), Medium (500), SemiBold (600), Bold (700)
+
+### 4.3 Line Height Calculation
+- Use Figma line height values directly
+- For line height, use multiplier when possible (e.g., lineHeight: fontSize * 1.5)
+
+---
+
+## 5. Color Management
+
+### 5.1 Color Palette Organization
+```typescript
+export const Colors = {
+  // Primary brand colors
+  primary: '#034703',
+  primaryLight: '#056705',
+  primaryDark: '#023402',
+
+  // Status colors
+  success: '#4CAF50',
+  error: '#F44336',
+  warning: '#FF9800',
+  info: '#2196F3',
+
+  // Neutral scale
+  black: '#000000',
+  white: '#FFFFFF',
+  gray50: '#F9FAFB',
+  gray100: '#F3F4F6',
+  gray200: '#E5E7EB',
+  gray300: '#D1D5DB',
+  gray400: '#9CA3AF',
+  gray500: '#6B7280',
+  gray600: '#4B5563',
+  gray700: '#374151',
+  gray800: '#1F2937',
+  gray900: '#111827',
+
+  // Semantic colors
+  background: '#F5F5F5',
+  surface: '#FFFFFF',
+  surfaceVariant: '#F9F9F9',
+  text: '#1A1A1A',
+  textSecondary: '#4C4C4C',
+  textTertiary: '#999999',
+  border: '#E0E0E0',
+  borderLight: '#F0F0F0',
+  overlay: 'rgba(0, 0, 0, 0.5)',
+};
+```
+
+### 5.2 Color Usage Rules
+- Use semantic names, not descriptive names (✅ `Colors.primary` not ❌ `Colors.green`)
+- Always use Colors from constants, never hardcode hex values
+- For transparent colors, use rgba format with Theme color + opacity
+
+---
+
+## 6. Asset Management
+
+### 6.1 Asset Organization
+```
+assets/
+├── images/
+│   ├── illustrations/
+│   │   ├── empty-state.png
+│   │   └── onboarding-*.png
+│   ├── backgrounds/
+│   │   └── gradient-*.png
+│   ├── products/
+│   │   └── product-*.png
+│   └── logos/
+│       └── logo-*.png
+├── icons/
+│   ├── home.svg
+│   ├── search.svg
+│   ├── user.svg
+│   └── (all icons as SVG)
+└── fonts/
+    ├── Inter-Regular.ttf
+    ├── Inter-Medium.ttf
+    ├── Inter-SemiBold.ttf
+    └── Inter-Bold.ttf
+```
+
+### 6.2 Icon Implementation
+- Export icons as SVG from Figma
+- Create React components for each icon
+- Use react-native-svg for rendering
+- Support color and size props:
+```typescript
+interface IconProps {
+  size?: number;
+  color?: string;
+  style?: ViewStyle;
+}
+```
+
+### 6.3 Image Optimization
+- Export at 2x and 3x density for different screens
+- Use WebP format when possible (supported in Expo)
+- Compress images before adding to project
+- Use Image.resolveAssetSource for programmatic access
+
+---
+
+## 7. State Management & Hooks
+
+### 7.1 Recommended State Management
+- **Simple component state**: React.useState()
+- **Context API**: For theme, auth, global settings
+- **Custom Hooks**: For business logic
+- **Optional Redux**: For complex global state (if specified)
+
+### 7.2 Custom Hook Patterns
+```typescript
+// src/hooks/useResponsive.ts - Check screen size
+export const useResponsive = () => {
+  const windowWidth = useWindowDimensions().width;
+  return {
+    isSmall: windowWidth < 480,
+    isMedium: windowWidth < 768,
+    isLarge: windowWidth >= 768,
+  };
+};
+
+// src/hooks/useSafeArea.ts - Get safe area insets
+export const useSafeArea = () => {
+  const insets = useSafeAreaInsets();
+  return insets;
+};
+```
+
+---
+
+## 8. Screen Implementation
+
+### 8.1 Screen Structure Template
+```typescript
+// src/screens/HomeScreen.tsx
+import React from 'react';
+import { View, StyleSheet, ScrollView, FlatList } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Theme } from '../constants/Theme';
+import { scale, hp } from '../utils/responsive';
+import Header from '../components/layout/Header';
+import SearchBar from '../components/features/SearchBar';
+import ProductList from '../components/features/ProductList';
+
+export default function HomeScreen() {
+  const [data, setData] = React.useState([]);
+  const [isLoading, setIsLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    // Load data
+  }, []);
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <Header />
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <SearchBar />
+        <ProductList data={data} isLoading={isLoading} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Theme.colors.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    padding: Theme.spacing.md,
+    gap: Theme.spacing.md,
+    paddingBottom: scale(20),
+  },
+});
+```
+
+### 8.2 Screen Naming Convention
+- Use PascalCase with "Screen" suffix: `HomeScreen.tsx`, `ProductScreen.tsx`
+- Group related screens in subdirectories if needed
+
+### 8.3 Navigation Integration
+- Use Expo Router (recommended) or React Navigation
+- Keep navigation logic in dedicated files
+- Follow deep linking patterns for sharing
+
+---
+
+## 9. Conversion Workflow with Cursor AI
+
+### 9.1 Multi-File Generation
+When converting a Figma component to multiple files:
+- Request Cursor to generate all related files at once
+- Provide the complete component hierarchy in the prompt
+- Specify file paths explicitly
+- Include all necessary imports
+
+### 9.2 Prompt Template for Cursor
+```
+Create the following Figma design components for my Expo project:
+
+Component: ProductCard
+- From Figma design: [description]
+- Props needed: title, image, price, onPress
+- Variants: featured, regular, compact
+- Use Theme tokens from src/constants/Theme
+- File path: src/components/features/ProductCard.tsx
+- Include TypeScript types
+- Use responsive design (scale, verticalScale)
+- Follow StyleSheet.create() pattern
+```
+
+### 9.3 Cursor AI Commands
+```
+# Request component implementation
+@codebase Generate ProductCard component matching Figma design
+
+# Request multiple related components
+@codebase Create Header, TabBar, and Footer components from Figma
+
+# Request responsive implementation
+@codebase Convert fixed pixel values to responsive using scale() and wp()
+
+# Request design system setup
+@codebase Extract design tokens from Figma and create Theme.ts
+
+# Request styling refactor
+@codebase Refactor all inline styles to StyleSheet.create()
+
+# Request TypeScript types
+@codebase Add comprehensive TypeScript types to all components
+```
+
+---
+
+## 10. Quality Assurance & Accuracy
+
+### 10.1 Design Accuracy Checklist (Per Component)
+When implementing each component, verify:
+- [ ] Background color matches Figma exactly (use color picker)
+- [ ] Text color, size, weight, line height match Figma
+- [ ] Padding/margin/gap match Figma spacing values
+- [ ] Border radius matches Figma
+- [ ] Shadow/elevation matches Figma
+- [ ] Icon size and color match Figma
+- [ ] Component height/width match Figma
+- [ ] All states (disabled, active, hover) match Figma
+- [ ] Animation timing matches Figma (if applicable)
+
+### 10.2 Multi-Device Testing Strategy
+Test each component on:
+- iPhone SE (small: 375px)
+- iPhone 14 Pro (medium: 390px)
+- iPhone 14 Pro Max (large: 430px)
+- iPad Pro (tablet: 1024px)
+
+### 10.3 Code Quality Checklist
+- [ ] All components have TypeScript types
+- [ ] No magic numbers (use Theme tokens)
+- [ ] All styles in StyleSheet.create()
+- [ ] Responsive design applied (scale, wp, hp)
+- [ ] No console warnings/errors
+- [ ] Proper PropTypes or TypeScript validation
+- [ ] JSDoc comments for complex components
+- [ ] Proper error boundaries if needed
+- [ ] Accessibility considerations (testID, accessibilityLabel)
+
+---
+
+## 11. Performance Optimization
+
+### 11.1 Component Optimization
+```typescript
+// Use React.memo for expensive components
+const ProductCard = React.memo(({ ...props }) => {
+  return (/* JSX */);
+}, (prevProps, nextProps) => {
+  // Custom comparison logic if needed
+  return JSON.stringify(prevProps) === JSON.stringify(nextProps);
+});
+```
+
+### 11.2 List Optimization
+- Use FlatList instead of ScrollView + map for large lists
+- Implement getItemLayout for FlatList performance
+- Use removeClippedSubviews for memory optimization
+- Implement onEndReached for lazy loading
+
+### 11.3 Image Optimization
+- Lazy load images below viewport
+- Use Image fastImage for advanced caching (if using react-native-fast-image)
+- Compress images before production
+
+---
+
+## 12. TypeScript Best Practices
+
+### 12.1 Type Definition Pattern
+```typescript
+// Define component props
+interface ComponentProps {
+  // Required props (no ?): describe purpose
+  title: string;
+  onPress: () => void;
+
+  // Optional props with defaults (use ?): describe purpose
+  variant?: 'primary' | 'secondary' | 'outline';
+  size?: 'small' | 'medium' | 'large';
+  disabled?: boolean;
+  style?: ViewStyle;
+  children?: React.ReactNode;
+}
+
+// Export types for reuse
+export type ComponentVariant = ComponentProps['variant'];
+export type ComponentSize = ComponentProps['size'];
+```
+
+### 12.2 Theme Type Definitions
+```typescript
+// src/constants/Theme.ts should have types
+export type ColorKey = keyof typeof Colors;
+export type TypographyVariant = keyof typeof typography;
+export type SpacingScale = keyof typeof spacing;
+```
+
+---
+
+## 13. File Organization Standards
+
+### 13.1 Project Structure
+```
+src/
+├── app.tsx / App.tsx              # Entry point
+├── navigation/                     # Navigation configuration
+│   ├── RootNavigator.tsx
+│   └── types.ts
+├── screens/                        # Screen components
+│   ├── HomeScreen.tsx
+│   ├── ProductScreen.tsx
+│   └── ProfileScreen.tsx
+├── components/                     # Reusable components
+│   ├── common/                     # Foundation components
+│   │   ├── Text.tsx
+│   │   ├── Button.tsx
+│   │   ├── Card.tsx
+│   │   ├── Input.tsx
+│   │   └── index.ts
+│   ├── icons/                      # Icon components
+│   │   ├── HomeIcon.tsx
+│   │   ├── SearchIcon.tsx
+│   │   └── index.ts
+│   ├── layout/                     # Layout components
+│   │   ├── Header.tsx
+│   │   ├── Footer.tsx
+│   │   └── index.ts
+│   ├── features/                   # Feature-specific components
+│   │   ├── ProductCard.tsx
+│   │   ├── ProductList.tsx
+│   │   ├── SearchBar.tsx
+│   │   └── index.ts
+│   └── index.ts
+├── hooks/                          # Custom hooks
+│   ├── useResponsive.ts
+│   ├── useTheme.ts
+│   └── index.ts
+├── utils/                          # Utility functions
+│   ├── responsive.ts              # Responsive design helpers
+│   ├── formatting.ts              # String/number formatting
+│   ├── validation.ts              # Input validation
+│   └── index.ts
+├── constants/                      # Design tokens
+│   ├── Colors.ts
+│   ├── Theme.ts
+│   └── index.ts
+├── contexts/                       # Context API setup
+│   ├── ThemeContext.tsx
+│   ├── AuthContext.tsx
+│   └── index.ts
+├── types/                          # Global TypeScript types
+│   ├── index.ts
+│   └── navigation.ts
+├── assets/                         # Static assets
+│   ├── images/
+│   ├── icons/
+│   └── fonts/
+└── config/                         # Configuration files
+    ├── api.ts
+    └── constants.ts
+```
+
+### 13.2 Barrel Exports (index.ts)
+```typescript
+// src/components/common/index.ts
+export { default as Text } from './Text';
+export { default as Button } from './Button';
+export { default as Card } from './Card';
+export { default as Input } from './Input';
+```
+
+---
+
+## 14. Common Pitfalls & Solutions
+
+### 14.1 Avoid These Mistakes
+1. ❌ Hardcoded color values → ✅ Use Theme.colors
+2. ❌ Inline styles → ✅ Use StyleSheet.create()
+3. ❌ Magic numbers for spacing → ✅ Use Theme.spacing
+4. ❌ No TypeScript types → ✅ Add comprehensive types
+5. ❌ Fixed pixel values → ✅ Use responsive utilities
+6. ❌ Duplicate component code → ✅ Extract to common components
+7. ❌ Inconsistent typography → ✅ Use centralized Text component
+8. ❌ Missing error handling → ✅ Add try-catch and error boundaries
+9. ❌ No loading states → ✅ Implement loading, error, and success states
+10. ❌ Ignoring accessibility → ✅ Add testID, accessibilityLabel
+
+### 14.2 Performance Pitfalls
+1. ❌ Creating styles inside render → ✅ Define in StyleSheet
+2. ❌ Large lists with ScrollView → ✅ Use FlatList
+3. ❌ Unoptimized images → ✅ Compress and resize
+4. ❌ Heavy components without memoization → ✅ Use React.memo
+5. ❌ Unnecessary re-renders → ✅ Use useCallback and useMemo
+
+---
+
+## 15. Cursor AI Integration Examples
+
+### 15.1 Component Generation Example
+```
+Generate a Button component matching this Figma design:
+- Variants: primary, secondary, outline (from Figma component variations)
+- Sizes: small (44px), medium (48px), large (56px)
+- States: default, pressed, disabled (from Figma states)
+- Font: Inter-SemiBold, 16px, color white for primary
+- Background: primary color from design system
+- Border radius: 8px
+- Icon support: optional left/right icon
+- Use Theme.ts for colors and typography
+- Path: src/components/common/Button.tsx
+- Add TypeScript types
+- Use StyleSheet.create()
+- Make responsive using scale()
+```
+
+### 15.2 Multiple Component Generation
+```
+Generate these three related components from Figma:
+
+1. ProductCard
+   - Image, title, price, rating, addToCart button
+   - Padding: 12px, Border radius: 12px
+   - File: src/components/features/ProductCard.tsx
+
+2. ProductList
+   - FlatList with ProductCard items
+   - Horizontal scroll option
+   - Loading and empty states
+   - File: src/components/features/ProductList.tsx
+
+3. ProductScreen
+   - SafeAreaView wrapper
+   - ProductList in center
+   - Header with back button
+   - File: src/screens/ProductScreen.tsx
+
+Use Theme.ts tokens throughout. Add TypeScript. Make responsive.
+```
+
+### 15.3 Design System Generation
+```
+Extract design tokens from Figma and generate:
+
+1. Theme.ts with:
+   - Typography (display, h1, h2, h3, body, bodySm, caption)
+   - Spacing (xs: 4, sm: 8, md: 16, lg: 24, xl: 32)
+   - Border radius (sm: 4, md: 8, lg: 12, xl: 16, round: 9999)
+   - Shadows (small, medium, large)
+
+2. Colors.ts with:
+   - Primary, secondary, success, error, warning, info
+   - Neutral scale (gray50-gray900)
+   - Semantic colors (background, surface, text, border)
+
+Ensure all values match Figma design file exactly.
+Include TypeScript types for theme object.
+```
+
+---
+
+## 16. Debugging & Troubleshooting
+
+### 16.1 Common Issues
+```
+Issue: Colors don't match Figma
+Solution:
+- Use RGB color picker to verify exact hex values
+- Check for opacity/transparency differences
+- Verify dark mode overrides if applicable
+
+Issue: Text is cut off or not wrapping
+Solution:
+- Check numberOfLines prop
+- Verify lineHeight value
+- Ensure parent width is constrained
+
+Issue: Component looks different on different devices
+Solution:
+- Verify responsive utilities are used
+- Check if hardcoded pixel values exist
+- Test with scale() and wp() functions
+
+Issue: Performance is slow
+Solution:
+- Use FlatList instead of ScrollView for lists
+- Memoize expensive components
+- Check for re-render loops in React DevTools
+- Optimize images
+
+Issue: TypeScript errors
+Solution:
+- Check all props have proper types
+- Verify imports are correct
+- Use @ts-ignore only as last resort with comment
+```
+
+### 16.2 Debugging Commands
+```bash
+# Check component performance
+expo doctor
+
+# Check for console warnings
+npx react-native-cli doctor
+
+# Verify TypeScript
+npx tsc --noEmit
+
+# Check responsive values
+console.log(scale(16)); // Debug responsive scaling
+```
+
+---
+
+## 17. Cursor AI Prompting Best Practices
+
+### 17.1 Effective Prompts Structure
+```
+[Context] I'm converting a Figma design to Expo
+[Component] Create [ComponentName]
+[Requirements] Props: [list], Variants: [list], States: [list]
+[Design Details] Colors, sizing, spacing from Figma
+[Technical] Use [specific technologies], Follow [patterns]
+[Location] File path: src/...
+[Output] Include TypeScript, StyleSheet, responsive design
+```
+
+### 17.2 Example Effective Prompt
+```
+Create a SearchBar component from Figma design.
+
+Props:
+- value: string
+- onChangeText: (text: string) => void
+- onClear?: () => void
+- placeholder?: string
+
+Design:
+- Background: Theme.colors.gray100
+- Icon: Search icon on left (24px, gray500)
+- Clear button: Only shows when value has text
+- Padding: 12px horizontal, 10px vertical
+- Border radius: 8px
+- Font: bodySm variant
+
+File: src/components/features/SearchBar.tsx
+Include:
+- Full TypeScript types
+- StyleSheet.create()
+- Responsive design with scale()
+- JSDoc comments
+- Accessibility props (testID, accessibilityLabel)
+```
+
+### 17.3 Iterative Refinement Prompts
+```
+# After initial generation:
+"Update SearchBar to add focus state with border color Theme.colors.primary"
+
+"Add animation when clearing text using Animated API"
+
+"Make it work as controlled component with clear functionality"
+
+"Add loading state for async search"
+```
+
+---
+
+## 18. Testing Strategy
+
+### 18.1 Component Testing
+```typescript
+// Example test structure for components
+import { render, screen, fireEvent } from '@testing-library/react-native';
+import Button from '../Button';
+
+describe('Button Component', () => {
+  it('renders with correct text', () => {
+    render(<Button title="Press Me" onPress={() => {}} />);
+    expect(screen.getByText('Press Me')).toBeTruthy();
+  });
+
+  it('calls onPress when pressed', () => {
+    const onPress = jest.fn();
+    const { getByRole } = render(<Button title="Press" onPress={onPress} />);
+    fireEvent.press(getByRole('button'));
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  it('applies correct variant styles', () => {
+    render(<Button title="Press" onPress={() => {}} variant="outline" />);
+    // Verify outline styles are applied
+  });
+});
+```
+
+### 18.2 Visual Regression Testing
+- Take screenshots on standard device sizes (iPhone SE, 14, 14 Pro Max)
+- Compare against Figma design screenshots
+- Document pixel-perfect requirements
+
+---
+
+## 19. Documentation Standards
+
+### 19.1 Component Documentation Template
+```typescript
+/**
+ * Button Component
+ * 
+ * Reusable button component with multiple variants and sizes.
+ * Supports icons, loading states, and custom styling.
+ * 
+ * @component
+ * @example
+ * const handlePress = () => console.log('Pressed');
+ * return <Button title="Click Me" onPress={handlePress} variant="primary" />
+ * 
+ * @param {ButtonProps} props - The component props
+ * @returns {React.ReactElement} The button component
+ * 
+ * @see {@link src/components/common/Button.tsx} for implementation
+ */
+export default function Button(props: ButtonProps) {
+  // ...
+}
+```
+
+### 19.2 Figma-to-Code Mapping Document
+Maintain a document mapping Figma components to code:
+```
+Figma Component → React Component → File Path
+Button (Primary) → Button → src/components/common/Button.tsx
+Card (Product) → ProductCard → src/components/features/ProductCard.tsx
+Header → Header → src/components/layout/Header.tsx
+```
+
+---
+
+## 20. Project Initialization Checklist
+
+When starting a new Figma-to-Expo project:
+- [ ] Set up project structure per section 13.1
+- [ ] Extract design tokens from Figma (Colors.ts, Theme.ts)
+- [ ] Create foundation components (Text, Button, Card, Input)
+- [ ] Set up responsive utilities (scale, verticalScale, wp, hp)
+- [ ] Configure fonts in app.json and App.tsx
+- [ ] Set up TypeScript configuration
+- [ ] Create .eslintrc for code standards
+- [ ] Document component patterns in README.md
+- [ ] Set up git branching strategy (e.g., feature/component-name)
+- [ ] Create reusable component templates
+- [ ] Set up testing framework (if applicable)
+- [ ] Document Figma-to-Code mapping
+- [ ] Create component storybook (optional)
+- [ ] Set up CI/CD for component testing
+
+---
+
+## 21. Cursor AI Commands Cheat Sheet
+
+```
+# Design System Setup
+@codebase Extract all design tokens and create Theme.ts
+@codebase Generate design token types for TypeScript
+
+# Component Creation
+@codebase Create [ComponentName] component from Figma matching [description]
+@codebase Generate all foundation components (Text, Button, Card, Input)
+@codebase Convert Figma component to responsive React component
+
+# Code Quality
+@codebase Refactor inline styles to StyleSheet.create()
+@codebase Add TypeScript types to all components
+@codebase Replace hardcoded colors with Theme.colors
+@codebase Replace pixel values with responsive scaling
+
+# Performance
+@codebase Optimize component with React.memo and useCallback
+@codebase Convert ScrollView to FlatList for [ComponentName]
+@codebase Add image optimization for assets
+
+# Testing
+@codebase Generate test file for [ComponentName]
+@codebase Create component snapshot tests
+
+# Documentation
+@codebase Generate JSDoc comments for all components
+@codebase Create component documentation with usage examples
+@codebase Add accessibility labels to components
+```
+
+---
+
+## 22. Version Control Best Practices
+
+### 22.1 Commit Strategy
+```
+feat: Add Button component from Figma
+chore: Extract design tokens from Figma design system
+refactor: Convert ProductCard to responsive design
+test: Add unit tests for Button component
+docs: Add component documentation
+fix: Correct color value in Theme.ts
+```
+
+### 22.2 Branch Naming
+- Feature components: `feature/component-name`
+- Design system: `feature/design-system`
+- Bug fixes: `fix/issue-description`
+- Hotfixes: `hotfix/critical-issue`
+
+---
+
+## 23. Dependency Management
+
+### 23.1 Essential Dependencies
+```json
+{
+  "dependencies": {
+    "expo": "latest",
+    "react": "18.2.0",
+    "react-native": "0.72.0",
+    "react-native-svg": "^13.0.0",
+    "react-native-safe-area-context": "^4.5.0",
+    "react-native-screens": "^3.20.0",
+    "@react-navigation/native": "^6.1.0"
+  }
+}
+```
+
+### 23.2 Type Checking
+- Keep TypeScript strict mode enabled
+- Install @types packages for all libraries
+- Maintain types in src/types/ directory
+
+---
+
+## Summary: Quick Start Command
+```
+# Initialize component from Figma:
+"Create [ComponentName] component:
+- Matches Figma design exactly
+- File: src/components/[category]/[ComponentName].tsx
+- Props: [list required props]
+- States: [list all states from Figma]
+- Use Theme.ts tokens for all values
+- Include TypeScript types
+- Use StyleSheet.create()
+- Add responsive design with scale()
+- Include JSDoc documentation"
+```
+
+---
+
+**Last Updated**: 2025-01-15
+**Target**: Figma → Expo Conversion Efficiency
+**Optimization Level**: Maximum with Cursor AI Integration

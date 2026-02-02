@@ -1,0 +1,86 @@
+{
+  "expo": {
+    "name": "Rider App",
+    "slug": "instant-commerce-rider",
+    "version": "0.1.0",
+    "extra": {
+      "apiBaseUrl": "http://localhost:5001",
+      "googleMapsApiKey": "",
+      "sentryDsn": "https://5ac18195d8bc47b9022a559214dd958b@o4510362080051200.ingest.us.sentry.io/4510362085359616",
+      "eas": {
+        "projectId": "your-project-id-here"
+      }
+    },
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#10B981",
+      "resizeMode": "contain"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.instantcommerce.riderapp",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "We need your location to assign nearby deliveries",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "We need your location to track deliveries in the background",
+        "NSLocationAlwaysUsageDescription": "We need your location to track deliveries",
+        "NSCameraUsageDescription": "We need camera access to capture delivery proof photos",
+        "NSPhotoLibraryUsageDescription": "We need photo access for delivery proof",
+        "NSMicrophoneUsageDescription": "We need microphone access for support calls",
+        "NSFaceIDUsageDescription": "We use Face ID for quick and secure login"
+      }
+    },
+    "android": {
+      "package": "com.instantcommerce.riderapp",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "scheme": "instantcommerce-rider",
+    "plugins": [
+      "expo-secure-store",
+      "expo-local-authentication",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Rider App to use your location to track deliveries.",
+          "locationWhenInUsePermission": "Allow Rider App to use your location while using the app."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Rider App to access your photos for delivery proof.",
+          "cameraPermission": "Allow Rider App to access your camera for delivery proof photos."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#10B981"
+        }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "project": "react-native",
+          "organization": "selorg"
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}
